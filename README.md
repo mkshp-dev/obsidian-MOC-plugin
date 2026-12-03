@@ -1,6 +1,6 @@
 # Maps of Content
 
-Your tasks, decisions and highlights from every note, gathered on one live page. Add a `moc` code block, pick a folder, an element (tasks, lists, headings, paragraphs or quotes) and a filter, and the index keeps itself up to date.
+Your tasks, decisions and highlights from every note, gathered on one live page. Add a `moc` code block, pick a folder, an element (tasks, lists, headings, paragraphs or callouts) and a filter, and the index keeps itself up to date.
 
 [![Downloads](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%23483699&label=downloads&query=%24%5B%22maps-of-content%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json)](https://obsidian.md/plugins?id=maps-of-content)
 

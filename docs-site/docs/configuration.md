@@ -35,7 +35,9 @@ The specific markdown element to extract from matching notes. Must be one of the
 - `Task`: Checkbox task items.
 - `Heading`: Note headers (H1 to H6). The entire section (heading + body until the next same-level heading) is extracted.
 - `Paragraph`: Markdown paragraph blocks.
-- `Blockquote`: Markdown blockquotes.
+- `Callout`: Obsidian callouts, such as `> [!note]` or `> [!decision]`. Each callout is extracted whole, including nested callouts inside it. Plain `>` blockquotes are not callouts and are not matched.
+
+> **Note**: Blocks written with `element: Blockquote` keep working and still extract plain blockquotes, but `Blockquote` is no longer offered. Use `Callout` for new blocks.
 
 ### `filter` (Required)
 The matching condition applied to each candidate element. Supports both primitive functions and complex logical expressions.

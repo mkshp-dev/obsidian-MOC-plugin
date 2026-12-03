@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## In-progress
 
+- **Feature: Callout element** — `element: Callout` collects Obsidian callouts such as `> [!note]` and `> [!decision]`, each extracted whole. `Blockquote` never matched callouts, because Obsidian treats them as a separate block type, so callouts could not be collected before. `Callout` replaces `Blockquote` in the wizard, the docs and the showcase. Existing blocks that use `element: Blockquote` keep working exactly as before.
+
 ## 1.6.3 - 2026-10-31
 
 - **Fix: Obsidian plugin review** — Removed the three `:has()` CSS selectors the review flags as slow. The wizard's path fields and the spacing under results now use plain classes, and look the same as before.

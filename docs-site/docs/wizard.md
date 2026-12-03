@@ -30,7 +30,7 @@ Select the markdown element type you want to extract:
 - **Task**: Checkbox task items.
 - **Heading**: Document headers (H1 to H6).
 - **Paragraph**: Standard text paragraphs.
-- **Blockquote**: Markdown blockquote segments.
+- **Callout**: Obsidian callouts such as `> [!note]`.
 
 ### 3. Recursive
 Toggle this on to include notes in subfolders of the specified directory. If toggled off, only notes directly inside the specified folder are scanned.

@@ -74,7 +74,7 @@ recursive: true
 
 Click a checkbox in the block above and the matching `- [ ]` becomes `- [x]` in its original note. Because the block also auto-refreshes on file changes, a task filtered by `is_incomplete()` disappears from the list moments after you complete it.
 
-This works for tasks anywhere in the output, including tasks that appear inside an extracted `Heading` or `Blockquote` block, nested subtasks, ordered-list tasks (`1. [ ]`), and tasks inside callouts.
+This works for tasks anywhere in the output, including tasks that appear inside an extracted `Heading` or `Callout` block, nested subtasks, ordered-list tasks (`1. [ ]`), and tasks inside callouts.
 
 ### Safety
 

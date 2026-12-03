@@ -1089,8 +1089,11 @@ export async function generateMocMarkdown(
 
     const hostFile = sourceFile instanceof TFile ? sourceFile : null;
 
-    const validElements = ['List', 'Task', 'Heading', 'Paragraph', 'Blockquote'];
-    if (!validElements.includes(config.element as string)) {
+    // `Blockquote` is no longer offered, but blocks written before `Callout`
+    // replaced it keep working, so it is accepted without being advertised.
+    const validElements = ['List', 'Task', 'Heading', 'Paragraph', 'Callout'];
+    const legacyElements = ['Blockquote'];
+    if (!validElements.includes(config.element as string) && !legacyElements.includes(config.element as string)) {
         return { error: `Error: element must be one of: ${validElements.join(', ')}.`, cls: 'moc-error' };
     }
 
@@ -1321,9 +1324,11 @@ export async function generateMocMarkdown(
                     });
                 }
             }
-        } else if (config.element === 'Paragraph' || config.element === 'Blockquote') {
+        } else if (config.element === 'Paragraph' || config.element === 'Callout' || config.element === 'Blockquote') {
             if (!fileCache.sections || fileCache.sections.length === 0) continue;
 
+            // Obsidian's parser gives callouts (`> [!type]`) their own section
+            // type, so `callout` and `blockquote` never match the same block.
             const targetType = config.element.toLowerCase();
 
             for (const section of fileCache.sections) {

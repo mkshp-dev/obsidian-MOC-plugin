@@ -160,7 +160,7 @@ export class MocWizardModal extends Modal {
         this.addSelectOption(elementSelect, 'Task', 'Task');
         this.addSelectOption(elementSelect, 'Heading', 'Heading');
         this.addSelectOption(elementSelect, 'Paragraph', 'Paragraph');
-        this.addSelectOption(elementSelect, 'Blockquote', 'Blockquote');
+        this.addSelectOption(elementSelect, 'Callout', 'Callout');
         elementSelect.value = this.element;
         elementSelect.onchange = () => {
             this.element = elementSelect.value;

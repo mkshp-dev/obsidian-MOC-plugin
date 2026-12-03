@@ -25,7 +25,7 @@ without writing a single line of YAML manually.
 | [[01 - Basic list extraction]] | \`folder\`, \`element\`, \`filter\`, whole-vault blocks |
 | [[02 - Tasks and completion filters]] | \`Task\` element, \`is_completed\`, \`is_incomplete\` |
 | [[03 - Headings extraction]] | \`Heading\` element |
-| [[04 - Paragraphs and blockquotes]] | \`Paragraph\`, \`Blockquote\` elements |
+| [[04 - Paragraphs and callouts]] | \`Paragraph\`, \`Callout\` elements |
 | [[05 - Advanced filters]] | \`AND\`, \`OR\`, \`NOT\`, \`properties()\`, comparison operators |
 | [[06 - Grouping and sorting]] | \`groupBy\`, \`sort\`, \`showCount\` |
 | [[07 - Limit offset and pagination]] | \`fileLimit\`, \`blockLimit\`, \`blocksPerFile\`, offsets |
@@ -81,6 +81,7 @@ date: 2026-09-14
 
 ## Decisions
 
+> [!decision]
 > Go with the calmer homepage direction and move the blog link to the footer. #decision
 
 Everyone aligned on launching before the end of the quarter.
@@ -111,6 +112,7 @@ date: 2026-10-02
 
 ## Decisions
 
+> [!decision]
 > Approved a 600 equipment budget. Episodes go out every other Tuesday. #decision
 
 The budget was approved, so recording can start next week.
@@ -141,6 +143,7 @@ date: 2025-12-01
 
 ## Decisions
 
+> [!decision]
 > Retire the old portfolio now that every project has moved to the studio site. #decision
 
 The old site is archived and no further action is required.
@@ -347,8 +350,8 @@ recursive: true
 `,
     },
     {
-        path: `${SHOWCASE_FOLDER}/04 - Paragraphs and blockquotes.md`,
-        content: `# 04 — Paragraphs and blockquotes
+        path: `${SHOWCASE_FOLDER}/04 - Paragraphs and callouts.md`,
+        content: `# 04 — Paragraphs and callouts
 
 ### Paragraphs mentioning "aligned"
 
@@ -359,18 +362,18 @@ filter: contains("aligned")
 recursive: true
 \`\`\`
 
-### Blockquotes tagged #decision
+### Callouts tagged #decision
 
 \`\`\`moc
 folder: ${SHOWCASE_FOLDER}/data
-element: Blockquote
+element: Callout
 filter: has_tag("#decision")
 recursive: true
 \`\`\`
 
 **What to notice:**
 - \`Paragraph\` captures continuous text blocks (no bullets, no headings).
-- \`Blockquote\` targets \`> ...\` blocks.
+- \`Callout\` targets callouts such as \`> [!decision]\`. Plain \`> ...\` quotes are not callouts and are not matched.
 - \`has_tag()\` matches exact tags and subtags — e.g., \`has_tag("#project")\` also matches \`#project/subtag\`.
 `,
     },
@@ -656,7 +659,7 @@ Two template notes were already created for you:
 
 \`\`\`moc
 folder: ${SHOWCASE_FOLDER}/data
-element: Blockquote
+element: Callout
 filter: has_tag("#decision")
 recursive: true
 template: bullet-link
@@ -931,14 +934,14 @@ scrolled to the exact line the block starts at.
 
 \`\`\`moc
 folder: ${SHOWCASE_FOLDER}/data
-element: Blockquote
+element: Callout
 filter: has_tag("#decision")
 recursive: true
 \`\`\`
 
 **Try it:**
 1. Hover any block above — a small arrow button appears in its top-right corner.
-2. Click it. The source note opens with the cursor on that blockquote.
+2. Click it. The source note opens with the cursor on that callout.
 3. Go back and hold **Ctrl** (**Cmd** on macOS) while clicking instead — the note
    opens in a new pane, leaving this one in place.
 
@@ -1413,7 +1416,7 @@ filter: is_incomplete() AND properties(due >= {{startOfDay}}) AND properties(due
 
 \`\`\`moc
 folder: ${uc}/Reading
-element: Blockquote
+element: Callout
 filter: properties(rating >= 4)
 groupBy: property(author)
 blockSeparator: newline
@@ -1662,10 +1665,12 @@ rating: 5
 
 George Long's translation.
 
+> [!quote]
 > Begin the morning by saying to thyself, I shall meet with the busy-body, the ungrateful, arrogant, deceitful, envious, unsocial.
 
 A strange way to start a day, but it works: nothing that happens is a surprise.
 
+> [!quote]
 > No longer talk at all about the kind of man that a good man ought to be, but be such.
 `,
         },
@@ -1678,8 +1683,10 @@ rating: 4
 ---
 # Self-Reliance
 
+> [!quote]
 > Trust thyself: every heart vibrates to that iron string.
 
+> [!quote]
 > A foolish consistency is the hobgoblin of little minds.
 `,
         },
@@ -1694,6 +1701,7 @@ rating: 3
 
 Lionel Giles' translation. Interesting, but less useful day to day than I hoped.
 
+> [!quote]
 > All warfare is based on deception.
 `,
         },
@@ -1706,12 +1714,15 @@ rating: 5
 ---
 # Walden
 
+> [!quote]
 > I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach.
 
 Still the best case for doing fewer things on purpose.
 
+> [!quote]
 > Our life is frittered away by detail. Simplify, simplify.
 
+> [!quote]
 > The mass of men lead lives of quiet desperation.
 `,
         },

@@ -56,12 +56,12 @@ sort: name asc
 ````
 
 ### Filtering by date range
-Extract all decision blockquotes from notes created in 2024 or later:
+Extract all decision callouts from notes created in 2024 or later:
 
 ````yaml
 ```moc
 folder: Meetings
-element: Blockquote
+element: Callout
 filter: has_tag("#decision") AND properties(date >= "2024-01-01")
 recursive: true
 ```
@@ -143,7 +143,7 @@ excludeFile: Meetings/Template
 ````
 
 ### Custom template output
-Render each matched blockquote as a linked bullet point. First set a **Template folder** (e.g. `Templates`) in **Settings → Maps of Content**, then create a note at `Templates/bullet-link.md` containing:
+Render each matched callout as a linked bullet point. First set a **Template folder** (e.g. `Templates`) in **Settings → Maps of Content**, then create a note at `Templates/bullet-link.md` containing:
 
 ```
 - {{content}} — {{link}}
@@ -154,7 +154,7 @@ Reference it by name in the `moc` block:
 ````yaml
 ```moc
 folder: Meetings
-element: Blockquote
+element: Callout
 filter: has_tag("#decision")
 recursive: true
 template: bullet-link

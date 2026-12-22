@@ -8,6 +8,7 @@ import {
     TypedPropertySuggest,
     TagSuggest,
     TemplateSuggest,
+    NoteSuggest,
     FilterSuggest,
     DynamicParameterSuggest,
 } from './moc-wizard-suggests';
@@ -31,6 +32,16 @@ import {
 import { toYamlString } from '../utils/yaml';
 import { expandDynamicParams, findConfigParameterError, parseFilter } from '../moc';
 import { describeFilterError } from '../parameters';
+import { compileSource, parseSources, SourceMode, sourceModeNeedsTarget } from '../sources';
+
+const SOURCE_MODE_OPTIONS: [SourceMode, string][] = [
+    ['folder', 'All notes in the folder'],
+    ['backlinks', 'Notes linking to this note'],
+    ['links', 'Notes this note links to'],
+    ['backlinksOf', 'Notes linking to…'],
+    ['linksOf', 'Notes linked from…'],
+    ['tag', 'Notes with tag…'],
+];
 
 const RELATIVE_ANCHOR_OPTIONS: [string, string][] = [
     ['now', 'Now'],
@@ -65,6 +76,8 @@ const DATE_PRESET_OPTIONS: [FilterDatePreset, string][] = [
 
 export class MocWizardModal extends Modal {
     folder: string = '';
+    sourceMode: SourceMode = 'folder';
+    sourceTarget: string = '';
     element: string = 'List';
     recursive: boolean = false;
     filterString: string = '';
@@ -118,10 +131,46 @@ export class MocWizardModal extends Modal {
         const { body: sourceContainer } = this.createWizardSection(contentEl, 'folder', 'Source');
         sourceContainer.addClass('moc-source-container');
 
+        // Notes row: which notes to read, by folder alone or by links and tags
+        const notesRow = sourceContainer.createDiv({ cls: 'moc-shaping-row' });
+        const notesLabel = notesRow.createSpan({ text: 'Notes', cls: 'moc-shaping-title' });
+        notesLabel.title = 'Choose notes by their links or tags. The folder below then narrows them, and can be left blank for the whole vault';
+        const notesGroup = notesRow.createDiv({ cls: 'moc-shaping-input-group moc-path-input-group' });
+        const notesSelect = notesGroup.createEl('select', { cls: 'dropdown moc-shaping-select moc-source-mode-select' });
+        for (const [value, label] of SOURCE_MODE_OPTIONS) {
+            this.addSelectOption(notesSelect, value, label);
+        }
+        notesSelect.value = this.sourceMode;
+        notesSelect.onchange = () => {
+            this.sourceMode = notesSelect.value as SourceMode;
+            this.sourceTarget = '';
+            this.onOpen();
+        };
+
+        if (sourceModeNeedsTarget(this.sourceMode)) {
+            const isTag = this.sourceMode === 'tag';
+            const targetInput = notesGroup.createEl('input', {
+                type: 'text',
+                placeholder: isTag ? 'Example: #project' : 'Example: Website redesign',
+                cls: 'moc-shaping-input',
+            });
+            targetInput.value = this.sourceTarget;
+            targetInput.oninput = () => {
+                this.sourceTarget = targetInput.value;
+            };
+            if (isTag) {
+                new TagSuggest(this.app, targetInput);
+            } else {
+                new NoteSuggest(this.app, targetInput);
+            }
+        }
+
         // Folder row with Recursive toggle
         const folderRow = sourceContainer.createDiv({ cls: 'moc-shaping-row' });
         const folderLabel = folderRow.createSpan({ text: 'Folder', cls: 'moc-shaping-title' });
-        folderLabel.title = 'Root folder to scan for elements. Type {{ for parameters such as {{this.folder}} or {{now:YYYY/MM}}';
+        folderLabel.title = this.sourceMode === 'folder'
+            ? 'Root folder to scan for elements. Type {{ for parameters such as {{this.folder}} or {{now:YYYY/MM}}'
+            : 'Only read the chosen notes that are in this folder. Leave blank for the whole vault';
         const folderGroup = folderRow.createDiv({ cls: 'moc-shaping-input-group moc-path-input-group' });
         const folderInput = folderGroup.createEl('input', {
             type: 'text',
@@ -1055,7 +1104,15 @@ export class MocWizardModal extends Modal {
     }
 
     /** A parameter or filter mistake in the block about to be inserted, or null. */
-    findBlockProblem(filter: string, excludeFolders: string[], excludeFiles: string[]): string | null {
+    findBlockProblem(filter: string, excludeFolders: string[], excludeFiles: string[], from: string | null): string | null {
+        if (from !== null) {
+            if (sourceModeNeedsTarget(this.sourceMode) && this.sourceTarget.trim().replace(/^#/, '') === '') {
+                return this.sourceMode === 'tag' ? 'Type the tag to read notes from.' : 'Type the note to read links from.';
+            }
+            const sourceError = parseSources(from).error;
+            if (sourceError) return sourceError;
+        }
+
         const parameterError = findConfigParameterError({
             folder: this.folder,
             filter,
@@ -1106,18 +1163,22 @@ export class MocWizardModal extends Modal {
 
             // The same checks a block runs when it renders, so a mistake is
             // caught here instead of after the block is written.
-            const problem = this.findBlockProblem(filterString, excludeFolders, excludeFiles);
+            const from = compileSource(this.sourceMode, this.sourceTarget);
+            const problem = this.findBlockProblem(filterString, excludeFolders, excludeFiles, from);
             if (problem) {
                 new Notice(problem, 10000);
                 return;
             }
 
-            const yamlLines = [
-                '```moc',
-                `folder: ${toYamlString(this.folder)}`,
-                `element: ${this.element}`,
-                `filter: ${toYamlString(filterString)}`,
-            ];
+            // With `from`, a blank folder means the whole vault and is left out.
+            const yamlLines = ['```moc'];
+            if (from !== null) {
+                yamlLines.push(`from: ${toYamlString(from)}`);
+            }
+            if (from === null || this.folder.trim() !== '') {
+                yamlLines.push(`folder: ${toYamlString(this.folder)}`);
+            }
+            yamlLines.push(`element: ${this.element}`, `filter: ${toYamlString(filterString)}`);
 
             if (this.recursive) {
                 yamlLines.push('recursive: true');

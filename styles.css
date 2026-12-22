@@ -1118,3 +1118,113 @@ select.dropdown.moc-shaping-pill-select {
     width: 14px;
     height: 14px;
 }
+
+/* Wizard: the Notes row keeps its dropdown whole and gives the rest to the note or tag field */
+.moc-wizard-modal select.dropdown.moc-source-mode-select {
+    flex: 0 0 auto;
+}
+
+/* Note suggestions: the path under the name, to tell notes with the same name apart */
+.moc-suggest-note-path {
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+}
+
+/* ===== Current note side panel ===== */
+.moc-panel {
+    padding: var(--size-4-2) var(--size-4-3);
+}
+
+.moc-panel-title {
+    font-size: var(--font-ui-medium);
+    font-weight: var(--font-semibold);
+    margin-bottom: var(--size-4-3);
+    overflow-wrap: anywhere;
+}
+
+.moc-panel-empty {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.moc-panel-section {
+    margin-bottom: var(--size-4-4);
+}
+
+.moc-panel-section-header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: var(--size-4-1) 0;
+}
+
+.moc-panel-section-header:hover {
+    color: var(--text-normal);
+}
+
+.moc-panel-section-chevron {
+    display: inline-flex;
+    transition: transform 120ms ease;
+}
+
+.moc-panel-section-chevron .svg-icon {
+    width: var(--icon-xs);
+    height: var(--icon-xs);
+}
+
+.moc-panel-section.is-collapsed .moc-panel-section-chevron {
+    transform: rotate(-90deg);
+}
+
+.moc-panel-section.is-collapsed .moc-panel-section-body {
+    display: none;
+}
+
+.moc-panel-section-body {
+    font-size: var(--font-ui-small);
+}
+
+.moc-panel-section-body .moc-empty,
+.moc-panel-section-body .moc-error {
+    font-size: var(--font-ui-smaller);
+}
+
+/* Settings: side panel sections */
+.moc-panel-settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-3);
+    margin-bottom: var(--size-4-3);
+}
+
+.moc-panel-settings-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    padding: var(--size-4-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+}
+
+.moc-panel-settings-item-header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+.moc-panel-settings-item-header .moc-settings-input {
+    flex: 1 1 auto;
+}
+
+textarea.moc-panel-settings-query {
+    width: 100%;
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+    resize: vertical;
+}

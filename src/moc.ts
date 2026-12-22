@@ -1,8 +1,9 @@
-import { App, CachedMetadata, Keymap, MarkdownRenderer, MarkdownPostProcessorContext, MarkdownRenderChild, Notice, setIcon, TFile, TFolder, debounce, TAbstractFile } from 'obsidian';
+import { App, CachedMetadata, getAllTags, Keymap, MarkdownRenderer, MarkdownPostProcessorContext, MarkdownRenderChild, Notice, setIcon, TFile, TFolder, debounce, TAbstractFile } from 'obsidian';
 import { MOCPluginSettings } from './settings';
 import { moment } from './utils/moment';
 import { compareTimes, currentDay, expandDateParams, FILE_DATE_KEYS, filenameToTime, hasDateParams, Moment, msUntilNextDay, parseDateValue } from './relative-dates';
 import { describeFilterError, findParameterError } from './parameters';
+import { describeSources, parseSources, resolveSourcePaths, samePaths, SourceIndex } from './sources';
 
 export type FilterType = 'has_word' | 'contains' | 'has_text' | 'matches' | 'has_tag' | 'is_completed' | 'is_incomplete' | 'properties';
 
@@ -642,7 +643,8 @@ export function resolveScope(config: MocConfig, sourceFile: TFile | null, now?: 
 
     return {
         folderPath: typeof config.folder === 'string' ? normalizeFolderPath(expandDynamicParams(config.folder, sourceFile, now)) : '',
-        isRecursive: config.recursive === true,
+        // With `from` and no folder, the sources pick notes from the whole vault.
+        isRecursive: config.recursive === true || (config.folder === undefined && config.from !== undefined),
         excludeFolders: toPaths(config.excludeFolder),
         excludeFiles: toPaths(config.excludeFile)
     };
@@ -711,8 +713,43 @@ export function applyTemplate(text: string, template: string, file: TFile): stri
     });
 }
 
+/** What the `from` option needs to know about the vault, read from Obsidian's metadata cache. */
+export function buildSourceIndex(app: App): SourceIndex {
+    return {
+        markdownPaths: app.vault.getMarkdownFiles().map(file => file.path),
+        resolvedLinks: app.metadataCache.resolvedLinks,
+        tagsOf: (path: string) => {
+            const file = app.vault.getAbstractFileByPath(path);
+            const cache = file instanceof TFile ? app.metadataCache.getFileCache(file) : null;
+            return cache ? getAllTags(cache) ?? [] : [];
+        },
+        resolveLink: (linkpath: string, fromPath: string) =>
+            app.metadataCache.getFirstLinkpathDest(linkpath, fromPath)?.path ?? null
+    };
+}
+
+/**
+ * The notes a block's `from` option selects, or null when the block has no
+ * `from` or it cannot be read (the render reports that error).
+ */
+export function resolveBlockSources(config: MocConfig, app: App, hostPath: string | null): Set<string> | null {
+    if (config.from === undefined) return null;
+    const parsed = parseSources(config.from);
+    if (!parsed.sources) return null;
+    return resolveSourcePaths(parsed.sources, hostPath, buildSourceIndex(app)).paths ?? null;
+}
+
+/** Where a block looks, for messages: its folder, its sources, or both. */
+function describeWhere(config: MocConfig): string {
+    const folder = typeof config.folder === 'string' ? `folder '${config.folder}'` : '';
+    if (config.from === undefined) return `in ${folder}`;
+    return folder ? `${describeSources(config.from)} in ${folder}` : describeSources(config.from);
+}
+
 export interface MocConfig {
     folder?: string;
+    /** Chooses notes by links and tags: see sources.ts. */
+    from?: string | string[];
     element?: string;
     filter?: string;
     recursive?: boolean;
@@ -766,47 +803,59 @@ export interface MocRenderResult {
     segments?: MocSegment[];
 }
 
-class MocRenderChild extends MarkdownRenderChild {
+/**
+ * Renders one block's results and keeps them live. Used for `moc` code blocks
+ * and for the sections of the side panel, which have no code block behind them.
+ */
+export class MocRenderChild extends MarkdownRenderChild {
     config: MocConfig;
     app: App;
     sourcePath: string;
     settings: MOCPluginSettings;
     scope: MocScope;
+    /** The notes `from` selected at the last check, or null for a block without `from`. */
+    sourcePaths: Set<string> | null = null;
     updateDebounced: () => void;
-    el: HTMLElement;
-    ctx: MarkdownPostProcessorContext;
+    checkSourcesDebounced: () => void;
     wrapper: HTMLDivElement | null = null;
     container: HTMLDivElement | null = null;
     /** The local day the last render resolved its dates against. */
     renderedDay: string | null = null;
     midnightTimer: number | null = null;
+    /** Shown in place of the "No … found" message, where a short line reads better, as in the side panel. */
+    emptyText: string | null = null;
 
     constructor(
         containerEl: HTMLElement,
         config: MocConfig,
         app: App,
         sourcePath: string,
-        settings: MOCPluginSettings,
-        el: HTMLElement,
-        ctx: MarkdownPostProcessorContext
+        settings: MOCPluginSettings
     ) {
         super(containerEl);
         this.config = config;
         this.app = app;
         this.sourcePath = sourcePath;
         this.settings = settings;
-        this.el = el;
-        this.ctx = ctx;
         this.scope = this.resolveScope();
+        this.sourcePaths = this.resolveSources();
 
         this.updateDebounced = debounce(async () => {
             await this.renderMoc();
         }, 500, true);
+
+        // While Obsidian indexes the vault these events arrive for every note,
+        // and each check walks every note's links, so they are batched.
+        this.checkSourcesDebounced = debounce(() => this.onSourcesMayChange(), 300, true);
     }
 
     private resolveScope(): MocScope {
         const sourceFile = this.app.vault.getAbstractFileByPath(this.sourcePath);
         return resolveScope(this.config, sourceFile instanceof TFile ? sourceFile : null);
+    }
+
+    private resolveSources(): Set<string> | null {
+        return resolveBlockSources(this.config, this.app, this.sourcePath);
     }
 
     onload() {
@@ -815,6 +864,13 @@ class MocRenderChild extends MarkdownRenderChild {
         this.registerEvent(this.app.vault.on('create', this.onFileChange.bind(this)));
         this.registerEvent(this.app.vault.on('delete', this.onFileChange.bind(this)));
         this.registerEvent(this.app.vault.on('rename', this.onFileRename.bind(this)));
+
+        if (this.config.from !== undefined) {
+            // Links and tags are read from the metadata cache, which catches up
+            // with a file only after the vault reports the change.
+            this.registerEvent(this.app.metadataCache.on('resolve', () => this.checkSourcesDebounced()));
+            this.registerEvent(this.app.metadataCache.on('changed', () => this.checkSourcesDebounced()));
+        }
 
         if (configUsesDateParams(this.config)) {
             this.watchForNewDay();
@@ -860,6 +916,19 @@ class MocRenderChild extends MarkdownRenderChild {
         this.updateDebounced();
     }
 
+    /**
+     * Re-renders when a note's links or tags change which notes `from`
+     * selects: a note starting or stopping to link here, gaining a tag, or
+     * a linked note being renamed.
+     */
+    onSourcesMayChange() {
+        const next = this.resolveSources();
+        if (!samePaths(next, this.sourcePaths)) {
+            this.sourcePaths = next;
+            this.updateDebounced();
+        }
+    }
+
     onFileChange(file: TAbstractFile) {
         if (file instanceof TFile && this.affectsOutput(file.path)) {
             this.updateDebounced();
@@ -880,6 +949,7 @@ class MocRenderChild extends MarkdownRenderChild {
             // and the folder they expand into may now point somewhere else.
             this.sourcePath = file.path;
             this.scope = this.resolveScope();
+            this.sourcePaths = this.resolveSources();
             this.updateDebounced();
             return;
         }
@@ -892,7 +962,9 @@ class MocRenderChild extends MarkdownRenderChild {
     /** True when a change to the note at `path` could alter what this block renders. */
     private affectsOutput(path: string): boolean {
         if (!path.endsWith('.md')) return false;
-        if (isPathInScope(path, this.scope)) return true;
+        // A note `from` does not select can only matter by changing its links
+        // or tags, which `onSourcesMayChange` watches for.
+        if (isPathInScope(path, this.scope) && (this.sourcePaths === null || this.sourcePaths.has(path))) return true;
 
         // Templates usually live outside the scanned folder, so edits to them
         // would otherwise never reach blocks that use them.
@@ -902,12 +974,14 @@ class MocRenderChild extends MarkdownRenderChild {
     async renderMoc() {
         const now = moment();
         this.renderedDay = currentDay(now);
+        this.sourcePaths = this.resolveSources();
         const result = await generateMocMarkdown(this.config, this.app, this.sourcePath, this.settings, now);
 
         if (this.container) {
             this.container.empty();
             if (result.error) {
-                this.container.createDiv({ text: result.error, cls: result.cls || 'moc-error' });
+                const text = result.cls === 'moc-empty' && this.emptyText !== null ? this.emptyText : result.error;
+                this.container.createDiv({ text, cls: result.cls || 'moc-error' });
             } else if (result.markdownText) {
                 if (result.segments && result.segments.length > 0) {
                     await this.renderSegments(result.segments);
@@ -1082,9 +1156,25 @@ export async function generateMocMarkdown(
 ): Promise<MocRenderResult> {
     const sourceFile = app.vault.getAbstractFileByPath(sourcePath);
 
-    // An empty string is valid and means the whole vault.
-    if (typeof config.folder !== 'string') {
-        return { error: "Error: invalid or missing 'folder' in moc block.", cls: 'moc-error' };
+    // An empty string is valid and means the whole vault. `from` can choose
+    // the notes instead, in which case a folder only narrows them.
+    if (config.folder !== undefined || config.from === undefined) {
+        if (typeof config.folder !== 'string') {
+            return { error: "Error: invalid or missing 'folder' in moc block. Give a folder, or choose notes with 'from'.", cls: 'moc-error' };
+        }
+    }
+
+    let sourcePaths: Set<string> | null = null;
+    if (config.from !== undefined) {
+        const parsedSources = parseSources(config.from);
+        if (parsedSources.error || !parsedSources.sources) {
+            return { error: parsedSources.error, cls: 'moc-error' };
+        }
+        const resolved = resolveSourcePaths(parsedSources.sources, sourceFile instanceof TFile ? sourceFile.path : null, buildSourceIndex(app));
+        if (resolved.error || !resolved.paths) {
+            return { error: resolved.error, cls: 'moc-error' };
+        }
+        sourcePaths = resolved.paths;
     }
 
     const hostFile = sourceFile instanceof TFile ? sourceFile : null;
@@ -1154,10 +1244,10 @@ export async function generateMocMarkdown(
     // 1. Find all matching files
     const allFiles = app.vault.getMarkdownFiles();
 
-    let matchedFiles = allFiles.filter(file => isPathInScope(file.path, scope));
+    let matchedFiles = allFiles.filter(file => isPathInScope(file.path, scope) && (sourcePaths === null || sourcePaths.has(file.path)));
 
     if (matchedFiles.length === 0) {
-        return { error: `No markdown files found in folder '${config.folder}'.`, cls: 'moc-empty' };
+        return { error: `No markdown files found ${describeWhere(config)}.`, cls: 'moc-empty' };
     }
 
     if (config.sort !== undefined) {
@@ -1464,7 +1554,8 @@ export async function generateMocMarkdown(
     }
 
     if (matchedBlocks.length === 0) {
-        return { error: `No elements matching filter found in '${config.folder}'.`, cls: 'moc-empty' };
+        const where = config.from === undefined ? `in '${config.folder}'` : describeWhere(config);
+        return { error: `No elements matching filter found ${where}.`, cls: 'moc-empty' };
     }
 
     const outputLines: string[] = [];
@@ -1703,9 +1794,7 @@ export async function processMocBlock(
         config,
         app,
         sourcePath,
-        settings,
-        el,
-        ctx
+        settings
     );
     childComponent.wrapper = wrapper;
     childComponent.container = container;

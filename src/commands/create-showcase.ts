@@ -38,6 +38,8 @@ without writing a single line of YAML manually.
 | [[14 - Jump to source]] | Per-block jump-to-source buttons |
 | [[15 - Renames and moves]] | Refresh on rename and move, template edits, missing folders |
 | [[16 - Relative dates]] | Date parameters, ranges, \`file.*\` dates, dated folders, wizard presets |
+| [[17 - Links and tags]] | \`from\`: backlinks, links and tags instead of folders |
+| [[18 - Current note panel]] | The sidebar that follows the open note, and its sections |
 
 ## Use cases
 
@@ -54,7 +56,8 @@ blocks are for day to day:
 | [[Ideas inbox]] | Ideas tagged \`#idea\` in the journal and project notes |
 
 The project notes [[Website redesign]] and [[Podcast launch]] each pull in their
-own meeting decisions with \`{{this.filename}}\`.
+own meeting decisions and open action items with \`from: backlinks\`: every
+meeting that links to the project, wherever it is filed.
 `,
     },
 
@@ -1045,6 +1048,281 @@ renaming it to \`Kyoto\` makes its block switch from the \`trips/Tokyo\` folder 
 ];
 
 /**
+ * Notes for the links and tags walkthrough: a client project hub that links
+ * to its brief and budget, calls that link back to it, and one note nothing
+ * links to, so every example shows which notes `from` leaves out.
+ */
+function buildLinkNotes(): { path: string; content: string }[] {
+    const lab = `${SHOWCASE_FOLDER}/link-lab`;
+    return [
+        {
+            path: `${lab}/Acme brand refresh.md`,
+            content: `---
+client: Acme
+status: active
+---
+# Acme brand refresh
+
+The hub note for the project. It links to its working notes:
+
+- [[Acme brand brief]]
+- [[Acme brand budget]]
+
+## Tasks
+- [ ] Present the first logo round
+`,
+        },
+        {
+            path: `${lab}/Acme brand brief.md`,
+            content: `---
+tags: [client/acme]
+---
+# Acme brand brief
+
+## Tasks
+- [ ] Confirm the target audience with Acme's marketing lead
+- [x] Collect the old brand guidelines
+- [ ] List three competitors to compare against
+`,
+        },
+        {
+            path: `${lab}/Acme brand budget.md`,
+            content: `# Acme brand budget
+
+## Tasks
+- [ ] Get a quote for the photo shoot
+- [ ] Agree the payment schedule #client/acme
+`,
+        },
+        {
+            path: `${lab}/calls/Kickoff call with Acme.md`,
+            content: `---
+tags: [client/acme, meeting]
+---
+# Kickoff call with Acme
+
+About [[Acme brand refresh]].
+
+## Decisions
+- Keep the green, drop the gradient #decision
+
+## Action items
+- [ ] Send Acme the moodboard by Friday
+- [x] Share the project timeline
+`,
+        },
+        {
+            path: `${lab}/calls/Studio standup.md`,
+            content: `---
+tags: [meeting]
+---
+# Studio standup
+
+- [[Acme brand refresh]]: logo round is half done.
+- This note also links to [[17 - Links and tags]], so it shows up in that note's own \`from: backlinks\` block.
+
+## Action items
+- [ ] Book the meeting room for the Acme review
+`,
+        },
+        {
+            path: `${lab}/Unrelated errands.md`,
+            content: `# Unrelated errands
+
+Nothing links here and this note links nowhere, so no \`from\` block in
+note 17 of the showcase reads it, even though it sits in the same folder.
+
+## Tasks
+- [ ] Renew the studio's domain name
+- [ ] Order more printer paper
+`,
+        },
+        {
+            path: `${SHOWCASE_FOLDER}/18 - Current note panel.md`,
+            content: `# 18 — Current note panel
+
+Every other note in this showcase holds its blocks in the note. The **current note
+panel** holds them in the right sidebar instead, and points them at whichever note
+you have open. No note needs a block of its own.
+
+## Try it
+
+1. Run **Maps of Content: Open current note panel** from the Command Palette.
+2. Open [[Acme brand refresh]]. The panel lists the open tasks from the notes that
+   link to it, and under **Mentions** the list items that link to it.
+3. Open [[Acme brand brief]]. Only the hub links to the brief, so the panel switches
+   to the hub's open task and the hub's list item that links to the brief.
+4. Tick a task in the panel. It is ticked in its own note, just as in a block.
+5. Click a section heading to fold it away.
+
+While the panel or another non-note tab has focus, it keeps showing the last note
+you opened.
+
+## Choosing the sections
+
+Go to **Settings → Maps of Content → Side panel**. Each section is a title and a
+block written as inside a \`moc\` code block, without the fences. The two sections
+it starts with are:
+
+\`\`\`yaml
+# Open tasks linking here
+from: backlinks
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+\`\`\`yaml
+# Mentions
+from: backlinks
+element: List
+filter: contains("[[{{this.filename}}")
+blocksPerFile: 5
+\`\`\`
+
+In a section, the open note is "this note": \`from: backlinks\`, \`from: links\`
+and \`{{this.filename}}\` all refer to it.
+
+## Sections to copy
+
+Decisions from the calls about the open note:
+
+\`\`\`yaml
+from: backlinks
+folder: ${SHOWCASE_FOLDER}/link-lab/calls
+element: List
+filter: has_tag("#decision")
+\`\`\`
+
+Open tasks in the notes the open note links to, for hub notes such as
+[[Acme brand refresh]]:
+
+\`\`\`yaml
+from: links
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+**Try it:** add the second one as a section, then open [[Acme brand refresh]]. The
+brief's and budget's tasks appear under it. Use the arrows in settings to move it
+to the top.
+
+**What to notice:**
+- Sections update live, and the jump button opens the line a result came from.
+- A mistake in one section shows as an error in that section only.
+- **Reset to defaults** in settings brings back the two starting sections.
+`,
+        },
+        {
+            path: `${SHOWCASE_FOLDER}/17 - Links and tags.md`,
+            content: `# 17 — Links and tags
+
+Every other note in this showcase picks its notes by **folder**. The \`from\` key
+picks them by **links and tags** instead, so a block can follow the way your notes
+connect rather than where they are filed.
+
+The examples read the \`link-lab\` folder: [[Acme brand refresh]] is a project hub
+that links to its brief and budget, two calls link back to it, and
+[[Unrelated errands]] has no links at all.
+
+## Notes linking to a note
+
+Open tasks from every note that links to [[Acme brand refresh]], wherever it is filed:
+
+\`\`\`moc
+from: backlinks([[Acme brand refresh]])
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+## Notes a note links to
+
+Open tasks from the notes the hub links to, its brief and budget:
+
+\`\`\`moc
+from: links([[Acme brand refresh]])
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+## This note's own backlinks
+
+Without a note name, \`backlinks\` and \`links\` mean the note the block is in.
+[[Studio standup]] links to this note, so its tasks show here. Put a block like
+this in a project note and it gathers everything that mentions the project.
+
+\`\`\`moc
+from: backlinks
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+## Notes with a tag
+
+Every note tagged \`#client/acme\` in its properties or its text. \`tag(#client)\`
+would include it too, because subtags count.
+
+\`\`\`moc
+from: tag(#client/acme)
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+## Narrowing to a folder
+
+With \`folder\`, \`from\` only reads the chosen notes inside it. These are the
+backlinks of the hub that are calls:
+
+\`\`\`moc
+from: backlinks([[Acme brand refresh]])
+folder: ${lab}/calls
+element: List
+filter: has_tag("#decision") OR is_incomplete()
+\`\`\`
+
+## Several sources at once
+
+A list reads the notes that match **any** entry, each note once. Write one entry per
+line, so the brackets need no quotes:
+
+\`\`\`moc
+from:
+  - links([[Acme brand refresh]])
+  - tag(#meeting)
+element: Task
+filter: is_incomplete()
+groupBy: folder
+\`\`\`
+
+The same blocks can also live in a sidebar that follows the note you have open.
+See [[18 - Current note panel]].
+
+## A common mistake
+
+YAML reads \`from: #client\` as an empty value followed by a comment. The block
+says so and suggests \`tag(#client)\`:
+
+\`\`\`moc
+from: #client
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+**Try it:** add \`[[Acme brand refresh]]\` anywhere in [[Unrelated errands]]. Its tasks
+join the first block within a second, without touching this note. Remove the link
+and they leave again.
+
+**What to notice:**
+- Without \`folder\`, \`from\` reads from the whole vault.
+- A note that links to itself is not its own backlink.
+- Filters, grouping, sorting, limits, templates and ticking tasks work as usual.
+- If the named note does not exist, the block says so instead of showing nothing.
+- The wizard's **Notes** row writes \`from\` for you, with suggestions for notes and tags.
+`,
+        },
+    ];
+}
+
+/**
  * Notes for the relative dates walkthrough. Their dates are set relative to the
  * moment the showcase is created, so the examples show results whenever it is
  * run instead of drifting out of range like fixed sample dates would.
@@ -1512,10 +1790,23 @@ Six-episode first season about running a small design studio.
 
 ## Decisions from meetings
 
+Every meeting that links to this note. A meeting about two projects links to both,
+so the filter keeps only the decisions that name this one.
+
 \`\`\`moc
+from: backlinks
 folder: ${uc}/Meetings
 element: List
 filter: has_tag("#decision") AND contains("[[{{this.filename}}]]")
+\`\`\`
+
+## Open action items from meetings
+
+\`\`\`moc
+from: backlinks
+folder: ${uc}/Meetings
+element: Task
+filter: is_incomplete()
 \`\`\`
 `,
         },
@@ -1559,10 +1850,23 @@ New marketing site for the studio. Launch is a week away.
 
 ## Decisions from meetings
 
+Every meeting that links to this note. A meeting about two projects links to both,
+so the filter keeps only the decisions that name this one.
+
 \`\`\`moc
+from: backlinks
 folder: ${uc}/Meetings
 element: List
 filter: has_tag("#decision") AND contains("[[{{this.filename}}]]")
+\`\`\`
+
+## Open action items from meetings
+
+\`\`\`moc
+from: backlinks
+folder: ${uc}/Meetings
+element: Task
+filter: is_incomplete()
 \`\`\`
 `,
         },
@@ -1783,7 +2087,7 @@ export async function createShowcase(app: App): Promise<void> {
     const notice = new Notice('Creating showcase…', 0);
 
     try {
-        const notes = [...NOTES, ...buildRelativeDateNotes(), ...buildUseCaseNotes()];
+        const notes = [...NOTES, ...buildRelativeDateNotes(), ...buildLinkNotes(), ...buildUseCaseNotes()];
 
         // Collect all unique folder paths needed
         const folderPaths = new Set<string>();

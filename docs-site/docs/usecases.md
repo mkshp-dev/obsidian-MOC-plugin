@@ -236,6 +236,9 @@ groupBy: property(client)
 ```
 ````
 
+### The same blocks in the sidebar
+Any block that uses `from: backlinks`, `from: links` or `{{this.filename}}` also works as a section of the [current note panel](./panel.md), where it follows whichever note you open instead of living in one note. Add it under **Settings → Maps of Content → Side panel**, without the fences.
+
 ### Overdue tasks
 Incomplete tasks from project notes whose `due` date has passed. The block moves on to the new day by itself:
 

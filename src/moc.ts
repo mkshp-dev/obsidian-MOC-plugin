@@ -803,7 +803,11 @@ export interface MocRenderResult {
     segments?: MocSegment[];
 }
 
-class MocRenderChild extends MarkdownRenderChild {
+/**
+ * Renders one block's results and keeps them live. Used for `moc` code blocks
+ * and for the sections of the side panel, which have no code block behind them.
+ */
+export class MocRenderChild extends MarkdownRenderChild {
     config: MocConfig;
     app: App;
     sourcePath: string;
@@ -813,30 +817,26 @@ class MocRenderChild extends MarkdownRenderChild {
     sourcePaths: Set<string> | null = null;
     updateDebounced: () => void;
     checkSourcesDebounced: () => void;
-    el: HTMLElement;
-    ctx: MarkdownPostProcessorContext;
     wrapper: HTMLDivElement | null = null;
     container: HTMLDivElement | null = null;
     /** The local day the last render resolved its dates against. */
     renderedDay: string | null = null;
     midnightTimer: number | null = null;
+    /** Shown in place of the "No … found" message, where a short line reads better, as in the side panel. */
+    emptyText: string | null = null;
 
     constructor(
         containerEl: HTMLElement,
         config: MocConfig,
         app: App,
         sourcePath: string,
-        settings: MOCPluginSettings,
-        el: HTMLElement,
-        ctx: MarkdownPostProcessorContext
+        settings: MOCPluginSettings
     ) {
         super(containerEl);
         this.config = config;
         this.app = app;
         this.sourcePath = sourcePath;
         this.settings = settings;
-        this.el = el;
-        this.ctx = ctx;
         this.scope = this.resolveScope();
         this.sourcePaths = this.resolveSources();
 
@@ -980,7 +980,8 @@ class MocRenderChild extends MarkdownRenderChild {
         if (this.container) {
             this.container.empty();
             if (result.error) {
-                this.container.createDiv({ text: result.error, cls: result.cls || 'moc-error' });
+                const text = result.cls === 'moc-empty' && this.emptyText !== null ? this.emptyText : result.error;
+                this.container.createDiv({ text, cls: result.cls || 'moc-error' });
             } else if (result.markdownText) {
                 if (result.segments && result.segments.length > 0) {
                     await this.renderSegments(result.segments);
@@ -1793,9 +1794,7 @@ export async function processMocBlock(
         config,
         app,
         sourcePath,
-        settings,
-        el,
-        ctx
+        settings
     );
     childComponent.wrapper = wrapper;
     childComponent.container = container;

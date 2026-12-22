@@ -17,6 +17,7 @@ The Obsidian MOC Plugin is a smart **Map of Content** generator for [Obsidian](h
 
 - **Interactive MOC Creation Wizard**: Build complex query blocks visually without manually writing YAML.
 - **Links and Tags as Sources**: Choose notes with `from` by their links and tags instead of folders: the notes linking to the current note, the notes it links to, or every note with a tag.
+- **Current Note Panel**: A sidebar that follows the open note and shows blocks about it, such as open tasks from the notes linking to it, with sections you choose in settings.
 - **Dynamic Element Extraction**: Extract specific elements like **Lists**, **Tasks**, **Headings**, **Paragraphs**, or **Callouts** from markdown notes.
 - **Advanced Filtering**: Match elements by exact word, text patterns, tags, task completion status, regular expressions, or frontmatter properties — with full boolean logic (`AND`, `OR`, `NOT`).
 - **Property Comparison Operators**: Filter by frontmatter values using `==`, `!=`, `>`, `<`, `>=`, `<=` for numeric and date comparisons.

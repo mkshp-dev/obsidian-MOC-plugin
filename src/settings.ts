@@ -1,6 +1,7 @@
-import {App, Notice, PluginSettingTab, Setting, SettingDefinition, setIcon} from "obsidian";
+import {App, debounce, Notice, PluginSettingTab, Setting, SettingDefinition, setIcon} from "obsidian";
 import MOCPlugin from "./main";
 import { FolderSuggest } from "./ui/moc-wizard-suggests";
+import { defaultPanelSections, PanelSection } from "./ui/moc-panel";
 
 export interface FindReplaceRule {
 	name: string;
@@ -13,6 +14,8 @@ export interface MOCPluginSettings {
 	templateFolder: string;
 	interactiveTasks: boolean;
 	showJumpToSource: boolean;
+	/** The blocks the side panel shows for the open note. */
+	panelSections: PanelSection[];
 }
 
 export const DEFAULT_SETTINGS: MOCPluginSettings = {
@@ -20,6 +23,7 @@ export const DEFAULT_SETTINGS: MOCPluginSettings = {
 	templateFolder: "",
 	interactiveTasks: true,
 	showJumpToSource: true,
+	panelSections: defaultPanelSections(),
 }
 
 export class MOCSettingTab extends PluginSettingTab {
@@ -85,6 +89,8 @@ export class MOCSettingTab extends PluginSettingTab {
 					this.plugin.settings.showJumpToSource = value;
 					await this.plugin.saveSettings();
 				}));
+
+		this.displayPanelSettings(containerEl);
 
 		// ===== Templates Section =====
 		const templatesBody = this.createSection(
@@ -373,6 +379,99 @@ export class MOCSettingTab extends PluginSettingTab {
 				submitBtn.textContent = 'Add rule'; // Reset button text
 				formTitle.textContent = 'New rule';
 			}
+		};
+	}
+
+	/** Saves and refreshes open panels once typing pauses, rather than on every key. */
+	private savePanelSettings = debounce(async () => {
+		await this.plugin.saveSettings();
+		this.plugin.refreshPanels();
+	}, 600, true);
+
+	private displayPanelSettings(containerEl: HTMLElement): void {
+		const body = this.createSection(
+			containerEl,
+			'panel-right',
+			'Side panel',
+			'Choose the blocks the current note panel shows. Each one is written like a moc block, and backlinks, links and {{this.filename}} mean the note you have open.'
+		);
+
+		new Setting(body)
+			.setName('Open the panel')
+			.setDesc('Also available from the command palette.')
+			.addButton(button => button
+				.setButtonText('Open')
+				.onClick(() => { void this.plugin.activatePanel(); }));
+
+		const sections = this.plugin.settings.panelSections;
+		const list = body.createDiv({ cls: 'moc-panel-settings-list' });
+
+		if (sections.length === 0) {
+			list.createDiv({ cls: 'moc-settings-empty-state', text: 'No sections yet' });
+		}
+
+		sections.forEach((section, i) => {
+			const item = list.createDiv({ cls: 'moc-panel-settings-item' });
+			const header = item.createDiv({ cls: 'moc-panel-settings-item-header' });
+
+			const nameInput = header.createEl('input', {
+				type: 'text',
+				placeholder: 'Section title',
+				cls: 'moc-settings-input',
+			});
+			nameInput.value = section.name;
+			nameInput.oninput = () => {
+				section.name = nameInput.value;
+				void this.savePanelSettings();
+			};
+
+			const actions = header.createDiv({ cls: 'moc-rule-item-actions' });
+			const move = async (offset: number) => {
+				const target = i + offset;
+				if (target < 0 || target >= sections.length) return;
+				[sections[i], sections[target]] = [sections[target]!, sections[i]!];
+				await this.plugin.saveSettings();
+				this.plugin.refreshPanels();
+				(this as unknown as { display(): void }).display();
+			};
+			const upBtn = this.createIconButton(actions, 'arrow-up', 'Move up');
+			upBtn.disabled = i === 0;
+			upBtn.onclick = () => { void move(-1); };
+			const downBtn = this.createIconButton(actions, 'arrow-down', 'Move down');
+			downBtn.disabled = i === sections.length - 1;
+			downBtn.onclick = () => { void move(1); };
+			const deleteBtn = this.createIconButton(actions, 'trash-2', 'Delete this section', 'moc-icon-btn-danger');
+			deleteBtn.onclick = async () => {
+				sections.splice(i, 1);
+				await this.plugin.saveSettings();
+				this.plugin.refreshPanels();
+				(this as unknown as { display(): void }).display();
+			};
+
+			const queryInput = item.createEl('textarea', {
+				cls: 'moc-panel-settings-query',
+				attr: { rows: '4', spellcheck: 'false' },
+			});
+			queryInput.value = section.query;
+			queryInput.oninput = () => {
+				section.query = queryInput.value;
+				void this.savePanelSettings();
+			};
+		});
+
+		const buttons = body.createDiv({ cls: 'moc-form-buttons' });
+		const resetBtn = buttons.createEl('button', { cls: 'moc-form-cancel-btn', text: 'Reset to defaults' });
+		resetBtn.onclick = async () => {
+			this.plugin.settings.panelSections = defaultPanelSections();
+			await this.plugin.saveSettings();
+			this.plugin.refreshPanels();
+			(this as unknown as { display(): void }).display();
+		};
+		const addBtn = buttons.createEl('button', { cls: 'moc-form-submit-btn', text: 'Add section' });
+		addBtn.onclick = async () => {
+			sections.push({ name: 'New section', query: 'from: backlinks\nelement: List\nfilter: contains("")' });
+			await this.plugin.saveSettings();
+			(this as unknown as { display(): void }).display();
 		};
 	}
 

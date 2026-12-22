@@ -39,6 +39,7 @@ without writing a single line of YAML manually.
 | [[15 - Renames and moves]] | Refresh on rename and move, template edits, missing folders |
 | [[16 - Relative dates]] | Date parameters, ranges, \`file.*\` dates, dated folders, wizard presets |
 | [[17 - Links and tags]] | \`from\`: backlinks, links and tags instead of folders |
+| [[18 - Current note panel]] | The sidebar that follows the open note, and its sections |
 
 ## Use cases
 
@@ -1137,6 +1138,81 @@ note 17 of the showcase reads it, even though it sits in the same folder.
 `,
         },
         {
+            path: `${SHOWCASE_FOLDER}/18 - Current note panel.md`,
+            content: `# 18 — Current note panel
+
+Every other note in this showcase holds its blocks in the note. The **current note
+panel** holds them in the right sidebar instead, and points them at whichever note
+you have open. No note needs a block of its own.
+
+## Try it
+
+1. Run **Maps of Content: Open current note panel** from the Command Palette.
+2. Open [[Acme brand refresh]]. The panel lists the open tasks from the notes that
+   link to it, and under **Mentions** the list items that link to it.
+3. Open [[Acme brand brief]]. Only the hub links to the brief, so the panel switches
+   to the hub's open task and the hub's list item that links to the brief.
+4. Tick a task in the panel. It is ticked in its own note, just as in a block.
+5. Click a section heading to fold it away.
+
+While the panel or another non-note tab has focus, it keeps showing the last note
+you opened.
+
+## Choosing the sections
+
+Go to **Settings → Maps of Content → Side panel**. Each section is a title and a
+block written as inside a \`moc\` code block, without the fences. The two sections
+it starts with are:
+
+\`\`\`yaml
+# Open tasks linking here
+from: backlinks
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+\`\`\`yaml
+# Mentions
+from: backlinks
+element: List
+filter: contains("[[{{this.filename}}")
+blocksPerFile: 5
+\`\`\`
+
+In a section, the open note is "this note": \`from: backlinks\`, \`from: links\`
+and \`{{this.filename}}\` all refer to it.
+
+## Sections to copy
+
+Decisions from the calls about the open note:
+
+\`\`\`yaml
+from: backlinks
+folder: ${SHOWCASE_FOLDER}/link-lab/calls
+element: List
+filter: has_tag("#decision")
+\`\`\`
+
+Open tasks in the notes the open note links to, for hub notes such as
+[[Acme brand refresh]]:
+
+\`\`\`yaml
+from: links
+element: Task
+filter: is_incomplete()
+\`\`\`
+
+**Try it:** add the second one as a section, then open [[Acme brand refresh]]. The
+brief's and budget's tasks appear under it. Use the arrows in settings to move it
+to the top.
+
+**What to notice:**
+- Sections update live, and the jump button opens the line a result came from.
+- A mistake in one section shows as an error in that section only.
+- **Reset to defaults** in settings brings back the two starting sections.
+`,
+        },
+        {
             path: `${SHOWCASE_FOLDER}/17 - Links and tags.md`,
             content: `# 17 — Links and tags
 
@@ -1216,6 +1292,9 @@ element: Task
 filter: is_incomplete()
 groupBy: folder
 \`\`\`
+
+The same blocks can also live in a sidebar that follows the note you have open.
+See [[18 - Current note panel]].
 
 ## A common mistake
 

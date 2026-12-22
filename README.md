@@ -18,6 +18,8 @@ Your tasks, decisions and highlights from every note, gathered on one live page.
 
 **Follow links and tags, not just folders** — `from: backlinks` gathers every note that links to the current one, wherever it's filed. `links`, `backlinks([[Note]])` and `tag(#project)` choose notes the same ways, and a folder can still narrow them.
 
+**Current note panel** — A sidebar that follows the note you have open and shows blocks about it, such as the open tasks in every note that links to it. Choose its sections in settings.
+
 **Interactive tasks** — Tick a task checkbox in a rendered `moc` block and it updates in its source note, guarded against writing over newer edits.
 
 ![Split view: ticking a task on the dashboard checks it in the project note, and a task typed in the note appears on the dashboard](https://raw.githubusercontent.com/mkshp-dev/obsidian-MOC-plugin/main/docs-site/static/img/screens/tick-it-here.gif)

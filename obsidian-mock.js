@@ -13,3 +13,6 @@ export const setIcon = () => {};
 export const Keymap = { isModEvent: () => false };
 export class TFolder {}
 export const getAllTags = (cache) => (cache.tags ?? []).map(t => t.tag);
+export class ItemView {}
+export class WorkspaceLeaf {}
+export const parseYaml = () => null;

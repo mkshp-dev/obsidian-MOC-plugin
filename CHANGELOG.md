@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## In-progress
 
+- **Feature: Current note panel** — A new sidebar panel follows the note you have open and shows `moc` blocks about it, without adding a block to the note. It starts with two sections, **Open tasks linking here** and **Mentions**, and you can add, edit, reorder or remove sections under **Settings → Maps of Content → Side panel**. In a section, `from: backlinks`, `links` and `{{this.filename}}` mean the open note. Results update live, tasks tick in place, and sections fold away. Open it with **Open current note panel** from the Command Palette. **Create showcase** adds an `18 - Current note panel` note that walks through it, with sections to copy.
+
 - **Feature: Choose notes by links and tags** — The new `from` key chooses which notes a block reads by their links and tags, not only by folder. `from: backlinks` gathers every note linking to the note the block is in, wherever it's filed. `links` reads the notes it links to, `backlinks([[Note]])` and `links([[Note]])` do the same for another note, and `tag(#project)` reads every note with a tag or its subtags. A list reads notes matching any entry. `folder` is optional with `from` and narrows the notes to a folder when given. Blocks refresh when links or tags change. The wizard's new **Notes** row writes the key, with suggestions for notes and tags. **Create showcase** adds a `17 - Links and tags` note with a small linked project to try it on, and the Website redesign and Podcast launch use-case notes now gather their meeting decisions and open action items with `from: backlinks`.
 
 ## 1.7.0 - 2026-12-03

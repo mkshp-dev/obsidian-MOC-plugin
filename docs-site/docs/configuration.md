@@ -68,6 +68,7 @@ filter: is_incomplete()
 - `excludeFolder`, `excludeFile`, sorting, grouping, limits, templates and interactive tasks all work as usual.
 - The block refreshes by itself when a note starts or stops linking to the note, gains or loses the tag, or a linked note is renamed.
 - If the note named in `backlinks([[Note]])` or `links([[Note]])` does not exist, the block shows an error saying so.
+- In the [current note panel](./panel.md), `backlinks` and `links` mean the note you have open, so one section serves every note.
 
 ---
 

@@ -23,11 +23,53 @@ recursive: true
 
 ## Configuration Keys
 
-### `folder` (Required)
-The folder path relative to the vault root where the plugin will search for markdown notes.
+### `folder` (Required unless `from` is given)
+The folder path relative to the vault root where the plugin will search for markdown notes. With [`from`](#from-optional), the folder is optional and only narrows the notes `from` chooses.
 - *Examples*: `Diary`, `Projects/Marketing`, or `""` (empty string to search the entire vault).
 - Supports dynamic parameters: `{{this.filename}}`, `{{this.folder}}`, `{{this.path}}` (see [Dynamic Parameters](#dynamic-parameters)), and date parameters such as `{{now:YYYY/MM}}` (see [Date parameters](#date-parameters)).
 - If the folder does not exist, the block shows an error saying so. Renaming or moving a folder does not update `moc` blocks that point at it, so update `folder` to the new path.
+
+### `from` (Optional)
+Chooses notes by their links and tags instead of by folder. A Map of Content is usually a web of links rather than a folder, so this lets a block follow the links.
+
+| Value | Notes it reads |
+|-------|----------------|
+| `backlinks` | Notes that link to the note the block is in |
+| `links` | Notes the note the block is in links to |
+| `backlinks([[Note]])` | Notes that link to `Note` |
+| `links([[Note]])` | Notes that `Note` links to |
+| `tag(#project)` | Notes with the tag, in their properties or body, including subtags such as `#project/web` |
+
+Every meeting, journal entry or note that mentions a project, wherever it is filed, gathered on the project's own note:
+
+````yaml
+```moc
+from: backlinks
+element: Task
+filter: is_incomplete()
+```
+````
+
+- **Several sources**: a list reads the notes that match any entry. Write it as a YAML list, one entry per line, or put quotes around entries with brackets inside a `[ ]` list:
+
+  ````yaml
+  ```moc
+  from:
+    - links
+    - tag(#meeting)
+  element: List
+  filter: has_tag("#decision")
+  ```
+  ````
+
+- **With a folder**: `folder` then narrows the notes to that folder, and `recursive` decides whether its subfolders count. `from: backlinks` with `folder: Meetings` reads only the meetings that link here. Without `folder`, `from` reads from the whole vault.
+- **Tags need `tag(…)`**: YAML reads `from: #project` as a comment, so write `tag(#project)`. A quoted `"#project"` works too.
+- **A note that links to itself** is not counted as its own backlink or link.
+- `excludeFolder`, `excludeFile`, sorting, grouping, limits, templates and interactive tasks all work as usual.
+- The block refreshes by itself when a note starts or stops linking to the note, gains or loses the tag, or a linked note is renamed.
+- If the note named in `backlinks([[Note]])` or `links([[Note]])` does not exist, the block shows an error saying so.
+
+---
 
 ### `element` (Required)
 The specific markdown element to extract from matching notes. Must be one of the following:

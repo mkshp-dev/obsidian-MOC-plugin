@@ -1,4 +1,4 @@
-import { App, AbstractInputSuggest, setIcon, TFolder } from 'obsidian';
+import { App, AbstractInputSuggest, setIcon, TFile, TFolder } from 'obsidian';
 import { FilterPropertyValueType } from './moc-filter-builder';
 import { FILE_DATE_KEYS } from '../relative-dates';
 
@@ -445,6 +445,39 @@ export class TagSuggest extends AbstractInputSuggest<string> {
 
     selectSuggestion(value: string): void {
         this.inputEl.value = value;
+        this.inputEl.dispatchEvent(new Event('input'));
+        this.close();
+    }
+}
+
+// ─── NoteSuggest ─────────────────────────────────────────────────────────────
+// Used on the wizard's note field for backlinks and links. Suggests notes by name.
+
+export class NoteSuggest extends AbstractInputSuggest<TFile> {
+    private inputEl: HTMLInputElement;
+
+    constructor(app: App, inputEl: HTMLInputElement) {
+        super(app, inputEl);
+        this.inputEl = inputEl;
+    }
+
+    getSuggestions(query: string): TFile[] {
+        const lower = query.toLowerCase().replace(/^\[\[|\]\]$/g, '').trim();
+        return this.app.vault.getMarkdownFiles()
+            .filter(file => file.path.toLowerCase().contains(lower))
+            .sort((a, b) => a.basename.localeCompare(b.basename))
+            .slice(0, 50);
+    }
+
+    renderSuggestion(file: TFile, el: HTMLElement): void {
+        el.createDiv({ text: file.basename });
+        el.createDiv({ text: file.path, cls: 'moc-suggest-note-path' });
+    }
+
+    selectSuggestion(file: TFile): void {
+        // The basename is how the note is linked unless two notes share it.
+        const sameName = this.app.metadataCache.getFirstLinkpathDest(file.basename, '');
+        this.inputEl.value = sameName?.path === file.path ? file.basename : file.path.replace(/\.md$/, '');
         this.inputEl.dispatchEvent(new Event('input'));
         this.close();
     }

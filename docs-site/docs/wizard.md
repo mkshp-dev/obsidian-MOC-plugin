@@ -19,10 +19,15 @@ You can open the wizard in two ways:
 
 When the wizard modal opens, you can configure the following fields:
 
-### 1. Folder
-Specify the folder path in your vault where the plugin should search for notes.
-- *Example*: `Diary` or `Work/Meetings`.
-- Leave empty to scan the entire vault.
+### 1. Notes and folder
+**Notes** chooses which notes the block reads. Keep **All notes in the folder** to read by folder only, or choose notes by their links and tags:
+- **Notes linking to this note** or **Notes this note links to**, measured from the note you insert the block into.
+- **Notes linking to…** or **Notes linked from…**, then type a note's name. The field suggests notes as you type.
+- **Notes with tag…**, then type a tag such as `#meeting`. Subtags such as `#meeting/weekly` are included.
+
+These write the [`from`](./configuration.md#from-optional) key.
+
+**Folder** is the folder path where the plugin should search for notes, such as `Diary` or `Work/Meetings`. Leave it empty to scan the entire vault. When **Notes** chooses notes by links or tags, the folder only narrows them, and an empty folder is left out of the block.
 
 ### 2. Element
 Select the markdown element type you want to extract:

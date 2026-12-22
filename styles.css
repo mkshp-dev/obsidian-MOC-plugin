@@ -1118,3 +1118,14 @@ select.dropdown.moc-shaping-pill-select {
     width: 14px;
     height: 14px;
 }
+
+/* Wizard: the Notes row keeps its dropdown whole and gives the rest to the note or tag field */
+.moc-wizard-modal select.dropdown.moc-source-mode-select {
+    flex: 0 0 auto;
+}
+
+/* Note suggestions: the path under the name, to tell notes with the same name apart */
+.moc-suggest-note-path {
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+}

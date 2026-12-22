@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## In-progress
 
+- **Feature: Choose notes by links and tags** — The new `from` key chooses which notes a block reads by their links and tags, not only by folder. `from: backlinks` gathers every note linking to the note the block is in, wherever it's filed. `links` reads the notes it links to, `backlinks([[Note]])` and `links([[Note]])` do the same for another note, and `tag(#project)` reads every note with a tag or its subtags. A list reads notes matching any entry. `folder` is optional with `from` and narrows the notes to a folder when given. Blocks refresh when links or tags change. The wizard's new **Notes** row writes the key, with suggestions for notes and tags.
+
 ## 1.7.0 - 2026-12-03
 
 - **Feature: Callout element** — `element: Callout` collects Obsidian callouts such as `> [!note]` and `> [!decision]`, each extracted whole. `Blockquote` never matched callouts, because Obsidian treats them as a separate block type, so callouts could not be collected before. `Callout` replaces `Blockquote` in the wizard, the docs and the showcase. Existing blocks that use `element: Blockquote` keep working exactly as before.

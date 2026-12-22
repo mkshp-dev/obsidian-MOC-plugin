@@ -58,6 +58,7 @@ The watched folder is determined by the `folder` and `recursive` settings of eac
 - **Template edits** refresh every block that uses a `template`, even though the template folder is usually outside the watched folder.
 - **Renaming the watched folder** shows an error that the folder no longer exists, rather than an empty result. Update the block's `folder` to the new name.
 - **Renaming the note containing the block** re-resolves `{{this.filename}}`, `{{this.folder}}` and `{{this.path}}` against the new name.
+- **Blocks using [`from`](./configuration.md#from-optional)** only refresh for the notes `from` chose, and also refresh when a note starts or stops linking to the note, gains or loses the tag, or a linked note is renamed.
 
 ---
 

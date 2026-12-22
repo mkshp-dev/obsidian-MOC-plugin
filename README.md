@@ -1,6 +1,6 @@
 # Maps of Content
 
-Your tasks, decisions and highlights from every note, gathered on one live page. Add a `moc` code block, pick a folder, an element (tasks, lists, headings, paragraphs or callouts) and a filter, and the index keeps itself up to date.
+Your tasks, decisions and highlights from every note, gathered on one live page. Add a `moc` code block, pick a folder or follow your links and tags, an element (tasks, lists, headings, paragraphs or callouts) and a filter, and the index keeps itself up to date.
 
 [![Downloads](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%23483699&label=downloads&query=%24%5B%22maps-of-content%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json)](https://obsidian.md/plugins?id=maps-of-content)
 
@@ -15,6 +15,8 @@ Your tasks, decisions and highlights from every note, gathered on one live page.
 ## Highlights
 
 **Live, auto-updating indexes** — `moc` blocks re-render automatically when files in the watched folder change. No refreshing needed.
+
+**Follow links and tags, not just folders** — `from: backlinks` gathers every note that links to the current one, wherever it's filed. `links`, `backlinks([[Note]])` and `tag(#project)` choose notes the same ways, and a folder can still narrow them.
 
 **Interactive tasks** — Tick a task checkbox in a rendered `moc` block and it updates in its source note, guarded against writing over newer edits.
 

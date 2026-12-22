@@ -189,6 +189,53 @@ recursive: false
 
 ![The Website redesign note lists only the meeting decisions that link to it, with filter: has_tag("#decision") AND contains("[[this note]]")](/img/screens/project-decisions.png)
 
+### Everything about this project
+On a project note, gather every open task from the notes that link to it, wherever they are filed:
+
+````yaml
+```moc
+from: backlinks
+element: Task
+filter: is_incomplete()
+groupBy: folder
+```
+````
+
+### Decisions from meetings about this note
+Only the meetings that link here. A meeting about two projects links to both, so the filter keeps the decisions that name this one:
+
+````yaml
+```moc
+from: backlinks
+folder: Meetings
+element: List
+filter: has_tag("#decision") AND contains("[[{{this.filename}}]]")
+```
+````
+
+### A hub note's working notes
+On a hub note that lists its notes as links, collect their headings named "Summary":
+
+````yaml
+```moc
+from: links
+element: Heading
+filter: contains("Summary")
+```
+````
+
+### Every note with a tag
+Open tasks from notes tagged `#client` or any subtag such as `#client/acme`, in their properties or their text:
+
+````yaml
+```moc
+from: tag(#client)
+element: Task
+filter: is_incomplete()
+groupBy: property(client)
+```
+````
+
 ### Overdue tasks
 Incomplete tasks from project notes whose `due` date has passed. The block moves on to the new day by itself:
 

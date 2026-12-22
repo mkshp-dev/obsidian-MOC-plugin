@@ -16,6 +16,7 @@ The Obsidian MOC Plugin is a smart **Map of Content** generator for [Obsidian](h
 ## Features
 
 - **Interactive MOC Creation Wizard**: Build complex query blocks visually without manually writing YAML.
+- **Links and Tags as Sources**: Choose notes with `from` by their links and tags instead of folders: the notes linking to the current note, the notes it links to, or every note with a tag.
 - **Dynamic Element Extraction**: Extract specific elements like **Lists**, **Tasks**, **Headings**, **Paragraphs**, or **Callouts** from markdown notes.
 - **Advanced Filtering**: Match elements by exact word, text patterns, tags, task completion status, regular expressions, or frontmatter properties — with full boolean logic (`AND`, `OR`, `NOT`).
 - **Property Comparison Operators**: Filter by frontmatter values using `==`, `!=`, `>`, `<`, `>=`, `<=` for numeric and date comparisons.
@@ -31,7 +32,7 @@ The Obsidian MOC Plugin is a smart **Map of Content** generator for [Obsidian](h
 - **Decoupled Block & Note Separators**: Separately control separators (e.g. blank lines, horizontal rules) between blocks from the same note and different note sections.
 - **Interactive Tasks**: Tick a task checkbox inside a rendered MOC block and the change is written straight back to its source note.
 - **Jump to Source**: Every matched block gets a button that opens its source note at the exact line the block starts at.
-- **Live Auto-refresh**: MOC blocks automatically re-render when files in the watched folder are created, modified, deleted, renamed, or moved — no manual refresh needed.
+- **Live Auto-refresh**: MOC blocks automatically re-render when files in the watched folder are created, modified, deleted, renamed, or moved, and when links or tags change which notes `from` reads — no manual refresh needed.
 - **Copy as Markdown**: Copy the rendered MOC output to clipboard without modifying the note.
 - **Bake to Markdown**: Instantly convert dynamic blocks into static markdown notes directly inside the editor.
 - **Create Showcase**: Generate a ready-to-explore demo folder covering every feature with a single command.

@@ -55,10 +55,10 @@ export function parsePanelQuery(query: string, parse: (text: string) => unknown)
 export class MocPanelView extends ItemView {
     plugin: MOCPlugin;
     /** The note the panel shows, kept while the panel itself or a non-note view has focus. */
-    file: TFile | null = null;
-    children: MocRenderChild[] = [];
+    noteFile: TFile | null = null;
+    sectionChildren: MocRenderChild[] = [];
     /** Section names folded away by the user, kept while the panel is open. */
-    collapsed = new Set<string>();
+    collapsedSections = new Set<string>();
 
     constructor(leaf: WorkspaceLeaf, plugin: MOCPlugin) {
         super(leaf);
@@ -80,26 +80,26 @@ export class MocPanelView extends ItemView {
     async onOpen(): Promise<void> {
         this.registerEvent(this.app.workspace.on('file-open', file => {
             // Focusing the panel or an empty tab passes null: keep the last note.
-            if (file instanceof TFile && file.extension === 'md' && file.path !== this.file?.path) {
-                this.file = file;
+            if (file instanceof TFile && file.extension === 'md' && file.path !== this.noteFile?.path) {
+                this.noteFile = file;
                 void this.render();
             }
         }));
         this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
-            if (file instanceof TFile && oldPath === this.file?.path) {
+            if (file instanceof TFile && oldPath === this.noteFile?.path) {
                 // The sections follow the rename themselves; only the title needs it.
                 this.renderTitle();
             }
         }));
         this.registerEvent(this.app.vault.on('delete', file => {
-            if (file.path === this.file?.path) {
-                this.file = null;
+            if (file.path === this.noteFile?.path) {
+                this.noteFile = null;
                 void this.render();
             }
         }));
 
         const active = this.app.workspace.getActiveFile();
-        this.file = active && active.extension === 'md' ? active : null;
+        this.noteFile = active && active.extension === 'md' ? active : null;
         await this.render();
     }
 
@@ -108,14 +108,15 @@ export class MocPanelView extends ItemView {
     }
 
     private clearChildren() {
-        for (const child of this.children) this.removeChild(child);
-        this.children = [];
+        for (const child of this.sectionChildren) this.removeChild(child);
+        this.sectionChildren = [];
     }
 
-    private titleEl: HTMLElement | null = null;
+    /** The open note's name at the top of the panel. Not `titleEl`, which the view header already uses. */
+    private noteTitleEl: HTMLElement | null = null;
 
     private renderTitle() {
-        if (this.titleEl && this.file) this.titleEl.setText(this.file.basename);
+        if (this.noteTitleEl && this.noteFile) this.noteTitleEl.setText(this.noteFile.basename);
     }
 
     /** Rebuilds the panel for the current note, for instance after a settings change. */
@@ -125,13 +126,13 @@ export class MocPanelView extends ItemView {
         root.empty();
         root.addClass('moc-panel');
 
-        if (!this.file) {
+        if (!this.noteFile) {
             root.createDiv({ cls: 'moc-panel-empty', text: 'Open a note to see what links to it.' });
-            this.titleEl = null;
+            this.noteTitleEl = null;
             return;
         }
 
-        this.titleEl = root.createDiv({ cls: 'moc-panel-title', text: this.file.basename });
+        this.noteTitleEl = root.createDiv({ cls: 'moc-panel-title', text: this.noteFile.basename });
 
         const sections = this.plugin.settings.panelSections;
         if (sections.length === 0) {
@@ -139,10 +140,10 @@ export class MocPanelView extends ItemView {
             return;
         }
 
-        const file = this.file;
+        const file = this.noteFile;
         for (const section of sections) {
             // A note switch while sections render starts a new render; stop this one.
-            if (this.file !== file) return;
+            if (this.noteFile !== file) return;
             await this.renderSection(root, section, file);
         }
     }
@@ -157,10 +158,10 @@ export class MocPanelView extends ItemView {
         const body = sectionEl.createDiv({ cls: 'moc-panel-section-body' });
         const setCollapsed = (collapsed: boolean) => {
             sectionEl.toggleClass('is-collapsed', collapsed);
-            if (collapsed) this.collapsed.add(section.name);
-            else this.collapsed.delete(section.name);
+            if (collapsed) this.collapsedSections.add(section.name);
+            else this.collapsedSections.delete(section.name);
         };
-        setCollapsed(this.collapsed.has(section.name));
+        setCollapsed(this.collapsedSections.has(section.name));
         header.onClickEvent(() => setCollapsed(!sectionEl.hasClass('is-collapsed')));
 
         const parsed = parsePanelQuery(section.query, parseYaml);
@@ -174,7 +175,7 @@ export class MocPanelView extends ItemView {
         child.container = container;
         child.emptyText = 'Nothing here yet.';
         this.addChild(child);
-        this.children.push(child);
+        this.sectionChildren.push(child);
         await child.renderMoc();
     }
 }
